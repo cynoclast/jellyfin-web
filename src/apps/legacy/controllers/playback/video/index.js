@@ -198,6 +198,9 @@ export default function (view) {
             nowPlayingPositionSlider.disabled = true;
             btnFastForward.disabled = true;
             btnRewind.disabled = true;
+            updateChapterButtons(null);
+            view.querySelector('.btnPreviousTrack').disabled = true;
+            view.querySelector('.btnNextTrack').disabled = true;
             view.querySelector('.btnSubtitles').classList.add('hide');
             view.querySelector('.btnAudio').classList.add('hide');
             view.querySelector('.osdTitle').innerHTML = '';
@@ -226,13 +229,13 @@ export default function (view) {
             view.querySelector('.btnAudio').classList.add('hide');
         }
 
-        if (currentItem.Chapters?.length > 1) {
-            view.querySelector('.btnPreviousChapter').classList.remove('hide');
-            view.querySelector('.btnNextChapter').classList.remove('hide');
-        } else {
-            view.querySelector('.btnPreviousChapter').classList.add('hide');
-            view.querySelector('.btnNextChapter').classList.add('hide');
-        }
+        updateChapterButtons(currentItem);
+    }
+
+    function updateChapterButtons(item) {
+        const hasChapters = item?.Chapters?.length > 1;
+        view.querySelector('.btnPreviousChapter').disabled = !hasChapters;
+        view.querySelector('.btnNextChapter').disabled = !hasChapters;
     }
 
     function setTitle(item, parentName) {
@@ -942,14 +945,9 @@ export default function (view) {
         try {
             const playlist = await playbackManager.getPlaylist();
 
-            if (playlist && playlist.length > 1) {
-                const btnPreviousTrack = view.querySelector('.btnPreviousTrack');
-                const btnNextTrack = view.querySelector('.btnNextTrack');
-                btnPreviousTrack.classList.remove('hide');
-                btnNextTrack.classList.remove('hide');
-                btnPreviousTrack.disabled = false;
-                btnNextTrack.disabled = false;
-            }
+            const hasMultipleItems = playlist?.length > 1;
+            view.querySelector('.btnPreviousTrack').disabled = !hasMultipleItems;
+            view.querySelector('.btnNextTrack').disabled = !hasMultipleItems;
         } catch (err) {
             console.error('[VideoPlayer] failed to get playlist', err);
         }
