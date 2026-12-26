@@ -33,6 +33,7 @@ import { appRouter } from 'components/router/appRouter';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
 import LibraryMenu from 'scripts/libraryMenu';
 import { setBackdropTransparency, TRANSPARENCY_LEVEL } from 'components/backdrop/backdrop';
+import { getChapterButtonState, getTrackButtonState } from './osdButtonState';
 import { pluginManager } from 'components/pluginManager';
 
 function getOpenedDialog() {
@@ -198,9 +199,10 @@ export default function (view) {
             nowPlayingPositionSlider.disabled = true;
             btnFastForward.disabled = true;
             btnRewind.disabled = true;
-            updateChapterButtons(null);
-            view.querySelector('.btnPreviousTrack').disabled = true;
-            view.querySelector('.btnNextTrack').disabled = true;
+            if (userSettings.alwaysShowChapterButtons()) {
+                updateChapterButtons(null);
+                updateTrackButtons(null);
+            }
             view.querySelector('.btnSubtitles').classList.add('hide');
             view.querySelector('.btnAudio').classList.add('hide');
             view.querySelector('.osdTitle').innerHTML = '';
@@ -233,9 +235,22 @@ export default function (view) {
     }
 
     function updateChapterButtons(item) {
-        const hasChapters = item?.Chapters?.length > 1;
-        view.querySelector('.btnPreviousChapter').disabled = !hasChapters;
-        view.querySelector('.btnNextChapter').disabled = !hasChapters;
+        const state = getChapterButtonState(userSettings.alwaysShowChapterButtons(), item?.Chapters?.length > 1);
+
+        for (const btn of view.querySelectorAll('.btnPreviousChapter, .btnNextChapter')) {
+            btn.classList.toggle('hide', state.hidden);
+            btn.disabled = state.disabled;
+        }
+    }
+
+    function updateTrackButtons(playlist) {
+        const alwaysShow = userSettings.alwaysShowChapterButtons();
+
+        for (const btn of view.querySelectorAll('.btnPreviousTrack, .btnNextTrack')) {
+            const state = getTrackButtonState(alwaysShow, playlist?.length > 1, btn.classList.contains('hide'));
+            btn.classList.toggle('hide', state.hidden);
+            btn.disabled = state.disabled;
+        }
     }
 
     function setTitle(item, parentName) {
@@ -945,9 +960,7 @@ export default function (view) {
         try {
             const playlist = await playbackManager.getPlaylist();
 
-            const hasMultipleItems = playlist?.length > 1;
-            view.querySelector('.btnPreviousTrack').disabled = !hasMultipleItems;
-            view.querySelector('.btnNextTrack').disabled = !hasMultipleItems;
+            updateTrackButtons(playlist);
         } catch (err) {
             console.error('[VideoPlayer] failed to get playlist', err);
         }
